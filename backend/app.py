@@ -252,13 +252,59 @@ def avatar_path_is_allowed(avatar_path: Path) -> bool:
     return False
 
 
+def port_is_blocked(exc: OSError) -> bool:
+    winerror = getattr(exc, "winerror", None)
+    if winerror in (10013, 10048, 10049):
+        return True
+    return exc.errno in (13, 48, 98, 99)
+
+
+def remember_server_port(config: dict[str, Any], port: int) -> None:
+    config_path = ensure_config_file()
+    stored = load_config()
+    stored.setdefault("server", {})["port"] = port
+    config.setdefault("server", {})["port"] = port
+    with config_path.open("w", encoding="utf-8") as file:
+        json.dump(stored, file, ensure_ascii=False, indent=2)
+        file.write("\n")
+
+
+def explain_port_change(host: str, requested: int, port: int, reason: OSError | None) -> None:
+    overlay_url = f"http://{host}:{port}/overlay"
+    config_url = f"http://{host}:{port}/config"
+    detail = f"{reason}" if reason else ""
+    if os.environ.get("OVERLAY_LANG", "").lower() == "zh":
+        print(f"端口 {requested} 无法使用。{detail}")
+        print("Windows 可能保留了这个端口，或它正被其他程序占用。")
+        print(f"已自动改用叠加层地址：{overlay_url}")
+        print(f"配置页地址：{config_url}")
+        print("请把 OBS 浏览器源改成上面的叠加层地址。")
+        return
+    print(f"Port {requested} is unavailable. {detail}")
+    print("Windows may have reserved this port, or another program is using it.")
+    print(f"Using overlay URL instead: {overlay_url}")
+    print(f"Config editor: {config_url}")
+    print("Update the OBS Browser Source to the overlay URL above.")
+
+
 def main() -> None:
     config = load_config()
     server_config = config.get("server", {})
     host = str(server_config.get("host", "127.0.0.1"))
-    port = int(server_config.get("port", 5173))
-
-    httpd = OverlayServer((host, port), config)
+    requested_port = int(server_config.get("port", 5173))
+    try:
+        httpd = OverlayServer((host, requested_port), config)
+        port = requested_port
+    except OSError as exc:
+        if not port_is_blocked(exc):
+            raise
+        httpd = OverlayServer((host, 0), config)
+        port = int(httpd.server_address[1])
+        explain_port_change(host, requested_port, port, exc)
+        try:
+            remember_server_port(config, port)
+        except OSError as save_exc:
+            print(f"Could not save the new port to config.json: {save_exc}")
     print(f"OOPZ OBS overlay server running at http://{host}:{port}/overlay")
     print(f"Visual config editor available at http://{host}:{port}/config")
     print("Keep OOPZ and its built-in overlay enabled while this server is running.")

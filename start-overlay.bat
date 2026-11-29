@@ -23,6 +23,12 @@ if "%~1"=="--check" (
   exit /b 0
 )
 
+set "OVERLAY_PORT=5173"
+if exist "config.json" (
+  powershell -NoProfile -Command "try { $json = Get-Content -Raw -Encoding UTF8 'config.json' | ConvertFrom-Json; if ($json.server.port) { Set-Content -Path $env:TEMP\oopz-overlay-port.txt -Value ([int]$json.server.port) -Encoding ascii } } catch {}" >nul
+  if exist "%TEMP%\oopz-overlay-port.txt" set /p OVERLAY_PORT=<"%TEMP%\oopz-overlay-port.txt"
+)
+
 echo.
 echo ================================================
 if /i "%OVERLAY_LANG%"=="zh" goto :banner_zh
@@ -34,12 +40,13 @@ echo  1. OOPZ is running
 echo  2. OOPZ built-in screen overlay is enabled
 echo.
 echo After startup, use this URL in OBS Browser Source:
-echo  http://127.0.0.1:5173/overlay
+echo  http://127.0.0.1:%OVERLAY_PORT%/overlay
 echo.
 echo Visual config editor:
-echo  http://127.0.0.1:5173/config
+echo  http://127.0.0.1:%OVERLAY_PORT%/config
 echo  or run "open-config-editor.bat"
 echo.
+echo If Windows blocks that port, use the new address printed below.
 echo For other settings, run "configure.bat"
 goto :after_banner
 
@@ -57,15 +64,17 @@ call :say
 echo.
 set "MESSAGE=启动后，在 OBS 浏览器源中使用此地址："
 call :say
-echo  http://127.0.0.1:5173/overlay
+echo  http://127.0.0.1:%OVERLAY_PORT%/overlay
 echo.
 set "MESSAGE=可视化配置编辑器："
 call :say
-echo  http://127.0.0.1:5173/config
+echo  http://127.0.0.1:%OVERLAY_PORT%/config
 set "MESSAGE=或运行「打开配置编辑器.bat」"
 call :say
 echo.
 set "MESSAGE=如需修改配置，也可运行「配置设置.bat」"
+call :say
+set "MESSAGE=如果 Windows 禁止使用该端口，请改用程序随后打印的新地址。"
 call :say
 
 :after_banner

@@ -138,6 +138,8 @@ python .\backend\app.py
 http://127.0.0.1:5173/overlay
 ```
 
+默认端口是 `5173`。如果 Windows 禁止使用这个端口，或它已被其他程序占用，启动窗口会打印新的叠加层地址，并写入 `config.json`。请把 OBS 浏览器源改成窗口里显示的地址。
+
 可视化配置编辑器（需先启动服务）：
 
 ```text
@@ -228,6 +230,7 @@ Copy-Item .\config.example.json .\config.json
 - `overlay.nameLetterSpacing` / `overlay.idLetterSpacing`：昵称 / ID 字距（`em`）。
 - `overlay.nameEllipsis`：`true` 昵称过长显示省略号，`false` 换行显示完整内容。
 - `oopz.mode`：`oopz-local` 使用真实 OOPZ 覆盖层数据；`mock` 使用模拟数据。
+- `server.port`：本叠加层服务端口，默认是 `5173`。端口不可用时，程序会自动改用空闲端口并保存到这里。
 - `oopzLocal.port`：OOPZ 本地覆盖层 WebSocket 端口，当前默认是 `10274`。
 
 ## 常用脚本
